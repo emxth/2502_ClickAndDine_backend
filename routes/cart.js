@@ -3,7 +3,7 @@ const router = express.Router();
 const { check, validationResult } = require('express-validator');
 const Cart = require('../models/Cart');
 const Product = require('../models/Product');
-const auth = require('../middleware/auth');
+const { auth } = require('../middleware/auth');
 
 // @route   GET /api/cart
 // @desc    Get user's cart
@@ -31,13 +31,9 @@ router.get('/', auth, async (req, res) => {
 // @access  Private
 router.post(
   '/',
-  [
-    auth,
-    [
-      check('product', 'Product ID is required').not().isEmpty(),
-      check('quantity', 'Quantity must be at least 1').isInt({ min: 1 }),
-    ],
-  ],
+  auth,
+  check('product', 'Product ID is required').not().isEmpty(),
+  check('quantity', 'Quantity must be at least 1').isInt({ min: 1 }),
   async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
