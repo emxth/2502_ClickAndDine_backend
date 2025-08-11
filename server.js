@@ -4,6 +4,9 @@ const bodyParser = require('body-parser');
 const cors = require('cors');
 const dotenv = require('dotenv');
 
+const productRoutes = require('./routes/products');
+const orderRoutes = require('./routes/orders');
+
 require('dotenv').config();
 
 // Initialize the app
@@ -32,6 +35,8 @@ mongoose.connection.once('open', () => {
 })
 
 // Import routes
+app.use('/api/products', productRoutes);
+app.use('/api/orders', orderRoutes);
 
 // Load to the existing port
 app.listen(PORT, () => {
