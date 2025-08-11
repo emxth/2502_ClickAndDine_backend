@@ -3,22 +3,20 @@ const router = express.Router();
 const { check, validationResult } = require('express-validator');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
-const auth = require('../middleware/auth');
-const adminAuth = require('../middleware/adminAuth');
+const { auth } = require('../middleware/auth');
+const { adminAuth } = require('../middleware/adminAuth');
 
 // @route   POST /api/orders
 // @desc    Create new order
 // @access  Private
 router.post(
   '/',
-  [
-    auth,
-    [
-      check('items', 'Items are required').not().isEmpty(),
-      check('deliveryAddress', 'Delivery address is required').not().isEmpty(),
-      check('paymentMethod', 'Payment method is required').not().isEmpty(),
-    ],
-  ],
+  auth, // middleware function
+  check('items', 'Items are required').isArray({ min: 1 }),
+  check('items.*.product', 'Product ID is required').not().isEmpty(),
+  check('items.*.quantity', 'Quantity must be at least 1').isInt({ min: 1 }),
+  check('deliveryAddress', 'Delivery address is required').not().isEmpty(),
+  check('paymentMethod', 'Payment method is required').not().isEmpty(),
   async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -27,22 +25,24 @@ router.post(
 
     try {
       const { items, deliveryAddress, paymentMethod } = req.body;
-
-      // Calculate total amount and verify products
       let totalAmount = 0;
       const orderItems = [];
 
+      // Validate all products first
       for (const item of items) {
         const product = await Product.findById(item.product);
-
         if (!product) {
-          return res.status(404).json({ msg: `Product ${item.product} not found` });
+          return res.status(404).json({
+            success: false,
+            error: `Product ${item.product} not found`
+          });
         }
-
         if (!product.available) {
-          return res.status(400).json({ msg: `Product ${product.name} is not available` });
+          return res.status(400).json({
+            success: false,
+            error: `${product.name} is unavailable`
+          });
         }
-
         totalAmount += product.price * item.quantity;
         orderItems.push({
           product: item.product,
@@ -60,11 +60,22 @@ router.post(
         paymentStatus: paymentMethod === 'Cash on Delivery' ? 'Pending' : 'Paid',
       });
 
-      const order = await newOrder.save();
-      res.json(order);
+      const savedOrder = await newOrder.save();
+      const populatedOrder = await Order.findById(savedOrder._id)
+        .populate('items.product', 'name price image')
+        .populate('user', 'name email');
+
+      res.json({
+        success: true,
+        order: populatedOrder
+      });
+
     } catch (err) {
       console.error(err.message);
-      res.status(500).send('Server Error');
+      res.status(500).json({
+        success: false,
+        error: 'Server Error'
+      });
     }
   }
 );
