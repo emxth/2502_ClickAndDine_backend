@@ -8,6 +8,8 @@ const { errorHandler } = require('./middleware/error');
 
 const productRoutes = require('./routes/products');
 const orderRoutes = require('./routes/orders');
+const userRoutes = require('./routes/users');
+const cartRoutes = require('./routes/cart');
 
 require('dotenv').config();
 
@@ -39,6 +41,8 @@ mongoose.connection.once('open', () => {
 // Import routes
 app.use('/api/products', productRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/cart', cartRoutes);
 
 // Load to the existing port
 app.listen(PORT, () => {
