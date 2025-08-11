@@ -3,6 +3,8 @@ const mongoose = require('mongoose');
 const bodyParser = require('body-parser');
 const cors = require('cors');
 const dotenv = require('dotenv');
+const { auth, adminAuth } = require('./middleware/auth');
+const { errorHandler } = require('./middleware/error');
 
 const productRoutes = require('./routes/products');
 const orderRoutes = require('./routes/orders');
